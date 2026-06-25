@@ -2,6 +2,10 @@
 
 ## 仓储模式示例
 
+基础的仓储模式（构造函数注入、通用 CRUD 方法、异常处理）请参阅 [shared-patterns.md](shared-patterns.md#仓储基础模式)。
+
+以下展示在基础模式之上添加领域特定逻辑的完整示例：
+
 ### 接口定义
 
 ```csharp
@@ -23,7 +27,7 @@ namespace MyApp.Domain.Interfaces
 }
 ```
 
-### 实现示例
+### 实现示例（继承 RepositoryBase）
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
@@ -34,28 +38,13 @@ using System.Threading.Tasks;
 
 namespace MyApp.Data.Repositories
 {
-    public class UserRepository : IUserRepository
+    public class UserRepository : RepositoryBase<User>, IUserRepository
     {
-        private readonly ApplicationDbContext _context;
-
-        public UserRepository(ApplicationDbContext context)
-        {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-        }
+        public UserRepository(ApplicationDbContext context) : base(context) { }
 
         public async Task<User> GetByIdAsync(Guid id)
         {
-            try
-            {
-                return await _context.Users
-                    .Include(u => u.Profile)
-                    .Include(u => u.Roles)
-                    .FirstOrDefaultAsync(u => u.Id == id);
-            }
-            catch (Exception ex)
-            {
-                throw new RepositoryException($"用户检索失败: {id}", ex);
-            }
+            return await GetByIdAsync(id, q => q.Include(u => u.Profile).Include(u => u.Roles));
         }
 
         public async Task<IEnumerable<User>> GetByEmailDomainAsync(string domain)
@@ -70,23 +59,19 @@ namespace MyApp.Data.Repositories
         {
             user.Id = Guid.NewGuid();
             user.CreatedAt = DateTime.UtcNow;
-            
-            await _context.Users.AddAsync(user);
-            await _context.SaveChangesAsync();
+            await base.CreateAsync(user);
         }
 
         public async Task UpdateAsync(User user)
         {
             user.UpdatedAt = DateTime.UtcNow;
-            _context.Users.Update(user);
-            await _context.SaveChangesAsync();
+            await base.UpdateAsync(user);
         }
 
         public async Task DeleteAsync(Guid id)
         {
             var user = await GetByIdAsync(id);
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync();
+            await base.DeleteAsync(user);
         }
     }
 }

@@ -38,81 +38,20 @@ description: 为 .NET 项目创建高质量技术文档的专业指南。用于 
 
 ## 文档模板
 
-### 教程/指南模板
+使用 `assets/templates/` 目录中的标准模板文件：
 
-```markdown
----
-title: [文档标题]
-description: [简短描述]
-keywords: [.NET, C#, 相关技术]
----
+- **教程/指南**: [tutorial-template.md](../assets/templates/tutorial-template.md)
+- **API 参考**: [api-reference-template.md](../assets/templates/api-reference-template.md)
 
-# 概述
-[功能介绍和主要用途]
-
-# 基础配置
-[必要的安装和配置步骤]
-
-# 核心功能
-[主要功能说明和代码示例]
-
-# 高级用法
-[进阶功能和复杂场景]
-
-# 最佳实践
-[推荐做法和常见陷阱]
-
-# 常见问题
-[FAQ 和解决方案]
-```
-
-### API 参考模板
-
-```markdown
----
-title: [API 名称]
-description: [API 功能描述]
----
-
-# [API/类名称]
-
-## 方法
-
-| 方法 | 参数 | 返回值 | 描述 |
-|------|------|--------|------|
-| [方法名] | [参数说明] | [返回值] | [功能描述] |
-
-## 使用示例
-
-```csharp
-// 代码示例
-```
-```
+详细的模板说明和更多模板类型请参阅 [templates.md](references/templates.md)。
 
 ## 最佳实践
 
-### 代码示例
+详细的最佳实践请参阅 [best-practices.md](references/best-practices.md)，要点包括：
 
-- 提供完整可运行的示例
-- 包含必要的 using 语句
-- 添加错误处理
-- 添加注释说明
-
-### 前置元数据
-
-```markdown
----
-title: [标题]
-description: [描述]
-keywords: [.NET, C#, 技术栈]
----
-```
-
-### 文档更新
-
-- 随代码变更同步更新文档
-- 记录版本变更
-- 保持示例代码与实现一致
+- 代码示例应完整可运行，包含 `using` 语句、错误处理和注释
+- 随代码变更同步更新文档，记录版本变更
+- 使用统一的前置元数据格式（见 [shared-patterns.md](references/shared-patterns.md#前置元数据模板)）
 
 ## 质量检查清单
 
@@ -125,6 +64,7 @@ keywords: [.NET, C#, 技术栈]
 
 ## 参考资源
 
-- 详细模板：见 [templates.md](templates.md)
-- 最佳实践：见 [best-practices.md](best-practices.md)
-- 代码示例：见 [examples.md](examples.md)
+- 详细模板：见 [templates.md](references/templates.md)
+- 最佳实践：见 [best-practices.md](references/best-practices.md)
+- 代码示例：见 [examples.md](references/examples.md)
+- 共享模式：见 [shared-patterns.md](references/shared-patterns.md)
