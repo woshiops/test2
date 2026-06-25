@@ -60,33 +60,85 @@ namespace MyApp.Data.Repositories
 
         public async Task<IEnumerable<User>> GetByEmailDomainAsync(string domain)
         {
-            return await _context.Users
-                .Where(u => u.Email.EndsWith($"@{domain}"))
-                .OrderBy(u => u.CreatedAt)
-                .ToListAsync();
+            try
+            {
+                return await _context.Users
+                    .Where(u => u.Email.EndsWith($"@{domain}"))
+                    .OrderBy(u => u.CreatedAt)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new RepositoryException($"按邮箱域名检索用户失败: {domain}", ex);
+            }
+        }
+
+        public async Task<User> GetByUsernameAsync(string username)
+        {
+            try
+            {
+                return await _context.Users
+                    .Include(u => u.Profile)
+                    .Include(u => u.Roles)
+                    .FirstOrDefaultAsync(u => u.Username == username);
+            }
+            catch (Exception ex)
+            {
+                throw new RepositoryException($"按用户名检索用户失败: {username}", ex);
+            }
         }
 
         public async Task CreateAsync(User user)
         {
-            user.Id = Guid.NewGuid();
-            user.CreatedAt = DateTime.UtcNow;
-            
-            await _context.Users.AddAsync(user);
-            await _context.SaveChangesAsync();
+            try
+            {
+                user.Id = Guid.NewGuid();
+                user.CreatedAt = DateTime.UtcNow;
+                
+                await _context.Users.AddAsync(user);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new RepositoryException($"用户创建失败: {user.Username}", ex);
+            }
         }
 
         public async Task UpdateAsync(User user)
         {
-            user.UpdatedAt = DateTime.UtcNow;
-            _context.Users.Update(user);
-            await _context.SaveChangesAsync();
+            try
+            {
+                user.UpdatedAt = DateTime.UtcNow;
+                _context.Users.Update(user);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new RepositoryException($"用户更新失败: {user.Id}", ex);
+            }
         }
 
         public async Task DeleteAsync(Guid id)
         {
-            var user = await GetByIdAsync(id);
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync();
+            try
+            {
+                var user = await GetByIdAsync(id);
+                if (user == null)
+                {
+                    throw new RepositoryException($"要删除的用户不存在: {id}");
+                }
+
+                _context.Users.Remove(user);
+                await _context.SaveChangesAsync();
+            }
+            catch (RepositoryException)
+            {
+                throw;
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new RepositoryException($"用户删除失败: {id}", ex);
+            }
         }
     }
 }
@@ -157,6 +209,7 @@ namespace MyApp.Api.Controllers
         [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetById(Guid id)
         {
             if (id == Guid.Empty)
@@ -164,14 +217,22 @@ namespace MyApp.Api.Controllers
                 return BadRequest("用户 ID 不能为空");
             }
 
-            var user = await _userRepository.GetByIdAsync(id);
-            
-            if (user == null)
+            try
             {
-                return NotFound($"用户不存在: {id}");
-            }
+                var user = await _userRepository.GetByIdAsync(id);
+                
+                if (user == null)
+                {
+                    return NotFound($"用户不存在: {id}");
+                }
 
-            return Ok(new UserDto(user));
+                return Ok(new UserDto(user));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "获取用户失败: {UserId}", id);
+                return StatusCode(500, "内部服务器错误");
+            }
         }
 
         /// <summary>
@@ -209,6 +270,11 @@ namespace MyApp.Api.Controllers
             {
                 return Conflict("邮箱地址已被使用");
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "创建用户失败: {Username}", request.Username);
+                return StatusCode(500, "内部服务器错误");
+            }
         }
 
         /// <summary>
@@ -230,19 +296,27 @@ namespace MyApp.Api.Controllers
                 return BadRequest(ModelState);
             }
 
-            var existingUser = await _userRepository.GetByIdAsync(id);
-            if (existingUser == null)
+            try
             {
-                return NotFound($"用户不存在: {id}");
+                var existingUser = await _userRepository.GetByIdAsync(id);
+                if (existingUser == null)
+                {
+                    return NotFound($"用户不存在: {id}");
+                }
+
+                existingUser.FirstName = request.FirstName;
+                existingUser.LastName = request.LastName;
+                existingUser.Email = request.Email;
+
+                await _userRepository.UpdateAsync(existingUser);
+
+                return NoContent();
             }
-
-            existingUser.FirstName = request.FirstName;
-            existingUser.LastName = request.LastName;
-            existingUser.Email = request.Email;
-
-            await _userRepository.UpdateAsync(existingUser);
-
-            return NoContent();
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "更新用户失败: {UserId}", id);
+                return StatusCode(500, "内部服务器错误");
+            }
         }
 
         /// <summary>
@@ -253,16 +327,24 @@ namespace MyApp.Api.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
-            
-            if (user == null)
+            try
             {
-                return NotFound($"用户不存在: {id}");
+                var user = await _userRepository.GetByIdAsync(id);
+                
+                if (user == null)
+                {
+                    return NotFound($"用户不存在: {id}");
+                }
+
+                await _userRepository.DeleteAsync(id);
+
+                return NoContent();
             }
-
-            await _userRepository.DeleteAsync(id);
-
-            return NoContent();
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "删除用户失败: {UserId}", id);
+                return StatusCode(500, "内部服务器错误");
+            }
         }
     }
 }
