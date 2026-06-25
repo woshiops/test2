@@ -131,6 +131,41 @@ title: CQRS  ❌ 错误
 - 提供带示例的具体安全指导
 - 标注"应做"与"禁忌"
 - 包含完整的错误处理
+- 所有 API 端点默认添加 `[Authorize]` 属性，仅对公开端点使用 `[AllowAnonymous]`
+- 切勿在代码示例中包含真实密钥或凭据
+
+### 密钥管理
+
+✅ 推荐做法：
+- 开发环境使用 `dotnet user-secrets`
+- 生产环境使用环境变量或 Azure Key Vault
+- 在 `.gitignore` 中排除 `appsettings.Development.json`
+
+❌ 常见错误：
+- 在 `appsettings.json` 中硬编码密钥（如 JWT SecretKey、数据库密码）
+- 将连接字符串中的密码提交到源码仓库
+
+### CORS 配置
+
+✅ 推荐做法：
+- 明确指定允许的域名
+- 限制允许的 HTTP 方法和请求头
+
+```csharp
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Production", policy =>
+    {
+        policy.WithOrigins("https://myapp.example.com")
+              .WithMethods("GET", "POST", "PUT", "DELETE")
+              .WithHeaders("Authorization", "Content-Type");
+    });
+});
+```
+
+❌ 常见错误：
+- 使用 `AllowAnyOrigin()` 允许所有来源
+- `AllowedHosts` 设置为 `"*"` 且无反向代理保护
 
 ### 示例
 
