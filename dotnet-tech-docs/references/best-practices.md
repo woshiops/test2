@@ -57,39 +57,8 @@ public interface IUserRepository
 
 ### ✅ 建议：完整可运行的示例
 
-```csharp
-using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
-namespace MyApp.Data.Repositories
-{
-    public class ProductRepository : IProductRepository
-    {
-        private readonly ApplicationDbContext _context;
-
-        public ProductRepository(ApplicationDbContext context)
-        {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-        }
-
-        public async Task<Product> GetByIdAsync(Guid id)
-        {
-            try
-            {
-                return await _context.Products
-                    .Include(p => p.Category)
-                    .FirstOrDefaultAsync(p => p.Id == id);
-            }
-            catch (Exception ex)
-            {
-                throw new RepositoryException("产品检索失败", ex);
-            }
-        }
-    }
-}
-```
+代码示例应包含完整的 `using` 语句、命名空间、错误处理和注释。
+具体的仓储模式示例请参阅 [shared-patterns.md](shared-patterns.md#仓储基础模式)。
 
 ### ❌ 禁忌：不完整的代码片段
 
@@ -106,15 +75,7 @@ public class ProductRepository
 
 ## 前置元数据
 
-### ✅ 建议：完整的前置信息
-
-```markdown
----
-title: 使用 MediatR 实现 CQRS
-description: 本指南详解如何在 ASP.NET Core 应用中运用 MediatR 实现 CQRS 模式
-keywords: [CQRS, MediatR, ASP.NET Core]
----
-```
+前置元数据的标准格式、完整示例和注意事项请参阅 [shared-patterns.md](shared-patterns.md#前置元数据模板)。
 
 ### ❌ 禁忌：简陋的元数据
 
