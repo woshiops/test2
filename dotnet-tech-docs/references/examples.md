@@ -97,6 +97,7 @@ namespace MyApp.Data.Repositories
 ### 基本 CRUD 控制器
 
 ```csharp
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
@@ -105,6 +106,7 @@ using System.Threading.Tasks;
 namespace MyApp.Api.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
@@ -416,6 +418,10 @@ namespace MyApp.Api.Configuration
 
 ## 配置文件示例 (appsettings.json)
 
+> ⚠️ **安全警告**: 切勿将密钥、连接字符串等敏感信息直接写入 `appsettings.json` 并提交到源码仓库。
+> 开发环境使用 [User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)，
+> 生产环境使用环境变量或 Azure Key Vault 等密钥管理服务。
+
 ```json
 {
   "ConnectionStrings": {
@@ -423,7 +429,6 @@ namespace MyApp.Api.Configuration
   },
   
   "Jwt": {
-    "SecretKey": "your-256-bit-secret-key-here",
     "Issuer": "MyApp.Api",
     "Audience": "MyApp.Client",
     "ExpirationMinutes": 60
@@ -443,6 +448,6 @@ namespace MyApp.Api.Configuration
     }
   },
   
-  "AllowedHosts": "*"
+  "AllowedHosts": "myapp.example.com;*.myapp.example.com"
 }
 ```
